@@ -2,7 +2,7 @@
   import type { Transect, Stratum, GroundCode } from '../lib/types'
   import { persistTransect, deleteTransect, maybeAutoCounty } from '../lib/store.svelte'
   import { computeStats, totalMarks, pointAt, STRATA, GROUND_CODES } from '../lib/transect'
-  import { getFix, fmtFix } from '../lib/gps'
+  import { getFix, fmtFix, keepAwake } from '../lib/gps'
   import SpeciesPicker from './SpeciesPicker.svelte'
   import type { SpeciesMatch } from '../lib/species'
 
@@ -23,6 +23,24 @@
   function ensurePoint() {
     return pointAt(transect, curMark)
   }
+
+  // Keep the screen awake while walking a transect — GPS/foreground stops when the
+  // screen sleeps. Wake locks auto-release on backgrounding, so re-acquire on return.
+  $effect(() => {
+    if (!open) {
+      void keepAwake(false)
+      return
+    }
+    void keepAwake(true)
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void keepAwake(true)
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      void keepAwake(false)
+    }
+  })
 
   function addRoster(m: SpeciesMatch) {
     if (!m.sci.trim() || transect.species.some((s) => s.sci === m.sci)) return
