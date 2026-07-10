@@ -298,6 +298,124 @@ button:disabled {
   font-size: 13px;
 }
 
+/* ---- visit-date rows ---- */
+.datelist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.daterow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.daterow input[type='date'] {
+  flex: 1;
+}
+
+/* ---- collapsible card header / footer (R15) ---- */
+.cardhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 2px 0;
+  min-height: 40px;
+}
+.chev {
+  color: var(--muted);
+  font-size: 13px;
+  width: 1em;
+  flex: 0 0 auto;
+}
+.cardhead .headmain {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+}
+.chevbtn {
+  border: 0;
+  background: transparent;
+  min-height: 40px;
+  padding: 0 4px;
+  flex: 0 0 auto;
+}
+.cardfoot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* ---- area-type segmented toggle (R4) ---- */
+.segmented {
+  display: flex;
+  margin: 4px 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 11px;
+  overflow: hidden;
+}
+.segmented button {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-height: 42px;
+  font-size: 14px;
+}
+.segmented button.on {
+  background: var(--green);
+  color: var(--green-ink);
+  font-weight: 700;
+}
+
+/* ---- expandable species rows (R7/R8) ---- */
+.sprowtop {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.sprow2 {
+  border-bottom: 1px dotted var(--line);
+}
+.sprowhead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 8px 0;
+  min-height: 40px;
+}
+.sprowhead .nm {
+  flex: 1;
+  min-width: 8em;
+  font-size: 15px;
+}
+.sprowhead .cn {
+  color: var(--muted);
+  font-size: 13px;
+}
+.ind {
+  font-size: 12px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+.spdetail {
+  padding: 2px 0 12px 20px;
+}
+
 /* ---- backup banner ---- */
 .banner {
   background: var(--clay-soft);
@@ -362,6 +480,9 @@ button:disabled {
   border-radius: 0;
   background: transparent;
   padding: 10px 12px;
+}
+.suggest button.hl {
+  background: var(--green-soft);
 }
 .suggest .src {
   font-family: var(--mono);

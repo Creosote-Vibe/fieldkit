@@ -44,6 +44,7 @@ export function observationsCSV(b: SurveyBundle): string {
     [
       'job_number',
       'survey',
+      'date',
       'kind',
       'scientific_name',
       'common_name',
@@ -66,6 +67,7 @@ export function observationsCSV(b: SurveyBundle): string {
     rows.push([
       b.survey.project.job_number,
       b.survey.project.name,
+      o.date,
       o.kind,
       o.taxon.sci,
       o.taxon.common,
@@ -92,21 +94,24 @@ export function areaSpeciesCSV(b: SurveyBundle): string {
   const rows: unknown[][] = [
     [
       'job_number',
-      'community_label',
+      'area_type',
       'community_name',
       'disturbance',
       'scientific_name',
       'common_name',
       'provisional',
+      'garmin_waypoint',
     ],
   ]
   for (const a of b.areas) {
+    const label = a.community_name || a.label
     if (a.species.length === 0) {
       rows.push([
         b.survey.project.job_number,
-        a.label,
-        a.community_name,
+        a.area_type,
+        label,
         a.disturbance ?? '',
+        '',
         '',
         '',
         '',
@@ -116,12 +121,13 @@ export function areaSpeciesCSV(b: SurveyBundle): string {
     for (const sp of a.species) {
       rows.push([
         b.survey.project.job_number,
-        a.label,
-        a.community_name,
+        a.area_type,
+        label,
         a.disturbance ?? '',
         sp.sci,
         sp.common,
         sp.provisional ? 'provisional' : '',
+        sp.garmin_waypoint ?? '',
       ])
     }
   }

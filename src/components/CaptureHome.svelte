@@ -86,10 +86,9 @@
         <button class="mini" onclick={() => quickObs('special_status')}>+ Special-status</button>
         <button class="mini" onclick={() => quickObs('nest')}>+ Nest</button>
         <button class="mini" onclick={() => quickObs('wildlife')}>+ Wildlife</button>
-        <button class="mini" onclick={() => quickObs('general')}>+ General</button>
       </div>
       {#each store.observations as obs (obs.id)}
-        <ObservationEditor {obs} areas={store.areas} />
+        <ObservationEditor {obs} />
       {:else}
         <p class="empty">No observations yet. Use the buttons above to add one.</p>
       {/each}

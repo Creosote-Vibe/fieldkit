@@ -20,6 +20,10 @@
   function save() {
     void persistTransect(transect)
   }
+  function toggle() {
+    open = !open
+    if (!open) save() // belt-and-braces on collapse; fields already autosave
+  }
   function ensurePoint() {
     return pointAt(transect, curMark)
   }
@@ -99,17 +103,17 @@
 
 <div class="card community">
   <div class="row" style="border:0;padding:0">
-    <span>
-      <input
-        type="text"
-        value={transect.label}
-        style="font-weight:700;border:0;background:transparent;padding:2px 0;width:5em"
-        oninput={(e) => (transect.label = e.currentTarget.value)}
-        onchange={save}
-      />
-      <span class="muted">{transect.points.filter((p) => p.hits.length || p.ground).length} marks read</span>
-    </span>
-    <button type="button" class="mini ghost" onclick={() => (open = !open)}>{open ? 'close' : 'open'}</button>
+    <button type="button" class="chevbtn" onclick={toggle} aria-label={open ? 'collapse transect' : 'expand transect'}>
+      <span class="chev">{open ? '▾' : '▸'}</span>
+    </button>
+    <input
+      type="text"
+      value={transect.label}
+      style="font-weight:700;border:0;background:transparent;padding:2px 0;width:4em"
+      oninput={(e) => (transect.label = e.currentTarget.value)}
+      onchange={save}
+    />
+    <span class="muted" style="flex:1">{transect.points.filter((p) => p.hits.length || p.ground).length} marks read</span>
   </div>
 
   {#if open}
@@ -197,5 +201,10 @@
       <button type="button" class="next primary" onclick={() => go(1)}>next mark ›</button>
     </div>
     <p class="muted" style="margin-top:6px">Strata: S shrub · H herb · T tree · N non-vascular. Ground: S bare soil · L litter · EL embedded litter · R rock · BR bedrock · M moss · LC crust.</p>
+
+    <div class="cardfoot">
+      <span></span>
+      <button type="button" class="mini" onclick={() => { save(); open = false }}>Done</button>
+    </div>
   {/if}
 </div>

@@ -23,12 +23,14 @@
     common = '',
     kind = 'any' as SpeciesKind,
     placeholder = 'Scientific or common name, or code',
+    clearOnPick = false,
     onpick,
   }: {
     sci?: string
     common?: string
     kind?: SpeciesKind
     placeholder?: string
+    clearOnPick?: boolean // rapid-entry mode: clear + keep focus after each add (R6)
     onpick: (m: SpeciesMatch) => void
   } = $props()
 
@@ -36,12 +38,15 @@
   let results = $state<SpeciesMatch[]>([])
   let open = $state(false)
   let onlineBusy = $state(false)
+  let highlight = $state(-1) // keyboard-highlighted suggestion; -1 = none (Enter adds typed)
+  let inputEl = $state<HTMLInputElement | null>(null)
   let seq = 0
   let debounce: ReturnType<typeof setTimeout> | null = null
 
-  // resync the input if the bound record changes externally (e.g. after a pick)
+  // resync the input if the bound record changes externally (e.g. after a pick).
+  // clearOnPick instances aren't bound to a record, so skip to avoid clobbering rapid entry.
   $effect(() => {
-    q = sci
+    if (!clearOnPick) q = sci
   })
 
   function dedupe(list: SpeciesMatch[]): SpeciesMatch[] {
@@ -62,6 +67,7 @@
 
   async function onInput(v: string) {
     q = v
+    highlight = -1
     const mine = ++seq
     if (debounce) clearTimeout(debounce)
     if (v.trim().length < 2) {
@@ -91,10 +97,37 @@
     }
   }
 
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      if (!open && results.length) open = true
+      highlight = Math.min(results.length - 1, highlight + 1)
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      highlight = Math.max(-1, highlight - 1)
+    } else if (e.key === 'Enter') {
+      e.preventDefault()
+      if (highlight >= 0 && highlight < results.length) pick(results[highlight])
+      else if (q.trim().length >= 2) pick(freeOption(q)) // typed text as provisional
+    } else if (e.key === 'Escape') {
+      open = false
+    }
+  }
+
   function pick(m: SpeciesMatch) {
     onpick(m)
-    q = m.sci
-    open = false
+    highlight = -1
+    if (clearOnPick) {
+      // rapid entry: clear the box, keep focus for the next species
+      q = ''
+      results = []
+      open = false
+      seq++ // invalidate any in-flight iNat merge
+      inputEl?.focus()
+    } else {
+      q = m.sci
+      open = false
+    }
   }
 
   function srcLabel(m: SpeciesMatch): string {
@@ -106,12 +139,14 @@
 
 <div class="picker">
   <input
+    bind:this={inputEl}
     type="text"
     value={q}
     {placeholder}
     autocomplete="off"
     autocapitalize="none"
     oninput={(e) => onInput(e.currentTarget.value)}
+    onkeydown={onKeydown}
     onfocus={() => (open = results.length > 0)}
     onblur={() => setTimeout(() => (open = false), 180)}
   />
@@ -121,8 +156,8 @@
   {#if onlineBusy}<span class="muted" style="margin-left:8px">searching iNat…</span>{/if}
   {#if open}
     <div class="suggest">
-      {#each results as m (m.source + m.sci)}
-        <button type="button" onclick={() => pick(m)}>
+      {#each results as m, i (m.source + m.sci)}
+        <button type="button" class={i === highlight ? 'hl' : ''} onclick={() => pick(m)}>
           <span>
             <span class="sci" style="font-weight:700">{m.sci}</span>
             {#if statusBadge(m.special_status)}

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { uid } from './id'
 import type {
   Survey,
   Area,
@@ -56,6 +57,39 @@ export class FieldkitDB extends Dexie {
       vegCommunities: 'id, name, kind',
       countyRanks: 'county',
     })
+
+    // v2 (v1.1 UX): index photos by area_species_id (per-species media), and
+    // backfill the nested-payload fields Dexie won't touch on its own — so early
+    // testers' data survives instead of rendering with duplicate/undefined keys.
+    this.version(2)
+      .stores({
+        photos: 'id, survey_id, observation_id, area_id, area_species_id',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('areas')
+          .toCollection()
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .modify((a: any) => {
+            if (!a.area_type) a.area_type = 'community'
+            if (Array.isArray(a.species)) {
+              for (const sp of a.species) {
+                if (!sp.id) sp.id = uid()
+                if (sp.garmin_waypoint === undefined) sp.garmin_waypoint = null
+                if (sp.gps === undefined) sp.gps = null
+              }
+            }
+          })
+        await tx
+          .table('observations')
+          .toCollection()
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .modify((o: any) => {
+            if (!o.date) o.date = String(o.created_at ?? '').slice(0, 10)
+            // 'general' kind was removed (R14); keep the record, make it editable
+            if (o.kind === 'general') o.kind = 'special_status'
+          })
+      })
   }
 }
 

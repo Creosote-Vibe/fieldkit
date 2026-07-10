@@ -19,6 +19,7 @@ export function surveyKML(b: SurveyBundle): string {
     const desc = [
       o.taxon.common,
       o.kind,
+      o.date,
       status,
       o.estimated_number && `n=${o.estimated_number}`,
       o.garmin_waypoint && `Garmin: ${o.garmin_waypoint}`,
@@ -34,9 +35,10 @@ export function surveyKML(b: SurveyBundle): string {
   }
   for (const a of b.areas) {
     if (!a.app_point) continue
+    const nm = a.community_name || a.label || 'Unnamed area'
     marks.push(
-      `<Placemark><name>${xml(a.label)}</name>` +
-        `<description>${xml(a.community_name)}</description>` +
+      `<Placemark><name>${xml(nm)}</name>` +
+        `<description>${xml(a.area_type)}</description>` +
         `<Point><coordinates>${a.app_point.lon},${a.app_point.lat},0</coordinates></Point></Placemark>`,
     )
   }
@@ -64,7 +66,7 @@ export function surveyGeoJSON(b: SurveyBundle): string {
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [o.gps.lon, o.gps.lat] },
       properties: {
-        kind: o.kind, sci: o.taxon.sci, common: o.taxon.common,
+        kind: o.kind, date: o.date, sci: o.taxon.sci, common: o.taxon.common,
         status: statusBadge(o.special_status), garmin: o.garmin_waypoint, notes: o.notes,
       },
     })
@@ -74,7 +76,7 @@ export function surveyGeoJSON(b: SurveyBundle): string {
     features.push({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [a.app_point.lon, a.app_point.lat] },
-      properties: { kind: 'community', label: a.label, community: a.community_name },
+      properties: { kind: 'area', area_type: a.area_type, community: a.community_name || a.label },
     })
   }
   for (const t of b.transects) {

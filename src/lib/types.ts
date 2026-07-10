@@ -45,18 +45,26 @@ export interface Survey {
 // ---- C2: vegetation community / mapped area (module 1) ----
 export type Disturbance = 'low' | 'moderate' | 'high'
 
+// An area is either a named vegetation community/alliance or a land-cover class
+// (developed, disturbed, ornamental, agricultural). Both carry a species list.
+export type AreaType = 'community' | 'landcover'
+
 export interface AreaSpecies {
+  id: string // stable entry id so photos + waypoints can link to this species
   taxon_id: string | null // resolved species id if matched, else null
   sci: string
   common: string
   provisional: boolean // field ID not yet reconciled to Jepson authority
+  garmin_waypoint: GarminWaypoint | null // optional survey-grade point for this taxon
+  gps: GpsFix | null // optional coarse phone stamp for this taxon
 }
 
 export interface Area {
   id: string
   survey_id: string
+  area_type: AreaType // community (default) or land-cover class
   label: string
-  community_name: string // MCV reference, Holland fallback, free-typed
+  community_name: string // community/alliance name, or land-cover label
   disturbance: Disturbance | null
   disturbance_note: string
   species: AreaSpecies[] // the nested floristic list for this community
@@ -67,7 +75,7 @@ export interface Area {
 }
 
 // ---- C2: standalone observation point (module 1) ----
-export type ObservationKind = 'special_status' | 'nest' | 'wildlife' | 'general'
+export type ObservationKind = 'special_status' | 'nest' | 'wildlife'
 
 export interface SpecialStatus {
   crpr: string | null // CA Rare Plant Rank
@@ -80,6 +88,7 @@ export interface Observation {
   id: string
   survey_id: string
   kind: ObservationKind
+  date: string // YYYY-MM-DD, autofilled to the capture day (attributes multi-visit records)
   taxon: {
     taxon_id: string | null
     sci: string
@@ -92,7 +101,7 @@ export interface Observation {
   phenology: string
   gps: GpsFix | null // coarse phone stamp (backup)
   garmin_waypoint: GarminWaypoint | null // authoritative precise location
-  area_id: string | null // which community it falls in
+  area_id: string | null // deprecated (R12): spatial association is via the GPS point
   notes: string
   created_at: string
   updated_at: string
@@ -148,6 +157,7 @@ export type PhotoKind =
   | 'special_status'
   | 'nest'
   | 'habitat'
+  | 'species'
   | 'other'
 
 export interface PhotoMeta {
@@ -161,6 +171,7 @@ export interface PhotoMeta {
   captured_at: string
   observation_id?: string // links to a parent record (or survey-level if none)
   area_id?: string
+  area_species_id?: string // links to a specific AreaSpecies entry (R7)
   width: number
   height: number
   bytes: number

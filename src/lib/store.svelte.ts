@@ -1,6 +1,7 @@
 import { db, countUnexported } from './db'
 import { uid, nowISO, today } from './id'
-import { countyAt, countyRankIndex } from './county'
+import { countyAt, countyRankIndex, countyNames } from './county'
+import { getFix } from './gps'
 import type { Survey, Area, Observation, ObservationKind, GpsFix, Transect } from './types'
 import { SCHEMA_VERSION } from './types'
 
@@ -8,6 +9,7 @@ import { SCHEMA_VERSION } from './types'
 // mutations in components are reactive; persist*() writes the change to IndexedDB.
 export const store = $state({
   ready: false,
+  counties: [] as string[], // 58 CA county names for the dropdowns; filled once countyRanks is seeded
   surveys: [] as Survey[],
   currentId: null as string | null,
   areas: [] as Area[],
@@ -75,10 +77,26 @@ export async function maybeAutoCounty(fix: GpsFix | null): Promise<void> {
   }
 }
 
+/** Take a GPS fix and resolve it to a CA county name. Shared by the "detect
+ *  from GPS" controls at survey creation (no current survey yet) and in
+ *  SurveyMeta. Returns null if no CA county matches. Throws on GPS failure. */
+export async function detectCountyNow(): Promise<string | null> {
+  const f = await getFix()
+  return countyAt(f.lat, f.lon)
+}
+
+/** Populate the reactive county-name list for the dropdowns. Called after the
+ *  species DB seeds, so the options exist before a user opens the survey form. */
+export async function refreshCountyNames(): Promise<void> {
+  store.counties = await countyNames()
+}
+
 export async function createSurvey(init: {
   job_number: string
   name: string
   recorder: string
+  county?: string | null
+  date?: string
 }): Promise<Survey> {
   const ts = nowISO()
   const survey: Survey = {
@@ -86,11 +104,11 @@ export async function createSurvey(init: {
     schema: SCHEMA_VERSION,
     project: { job_number: init.job_number, name: init.name },
     surveyors: init.recorder ? [{ name: init.recorder, role: 'surveyor' }] : [],
-    dates: [today()],
+    dates: [init.date || today()],
     weather: '',
     datum: 'WGS84',
     reference_sites: [],
-    county: null,
+    county: init.county ?? null,
     recorder: init.recorder,
     created_at: ts,
     updated_at: ts,
@@ -133,7 +151,8 @@ export async function addArea(survey_id: string): Promise<Area> {
   const area: Area = {
     id: uid(),
     survey_id,
-    label: `Community ${store.areas.length + 1}`,
+    area_type: 'community',
+    label: '', // no auto-numbering (R5); label derives from community_name
     community_name: '',
     disturbance: null,
     disturbance_note: '',
@@ -172,10 +191,12 @@ export async function addObservation(
   kind: ObservationKind,
 ): Promise<Observation> {
   const ts = nowISO()
+  const d = today()
   const obs: Observation = {
     id: uid(),
     survey_id,
     kind,
+    date: d, // autofill to the capture day (R16); editable per record
     taxon: { taxon_id: null, sci: '', common: '', provisional: true },
     special_status: null,
     estimated_number: '',
@@ -190,6 +211,7 @@ export async function addObservation(
   }
   await db.observations.put(obs)
   store.observations = [...store.observations, obs]
+  await ensureSurveyDate(survey_id, d)
   await touchSurvey(survey_id)
   return obs
 }
@@ -197,7 +219,21 @@ export async function addObservation(
 export async function persistObservation(o: Observation): Promise<void> {
   o.updated_at = nowISO()
   await db.observations.put($state.snapshot(o))
+  await ensureSurveyDate(o.survey_id, o.date)
   await touchSurvey(o.survey_id)
+}
+
+/** Keep the survey's visit-date list complete: add an observation's date if it
+ *  isn't already listed, so multi-visit surveys stay attributable (R16). */
+export async function ensureSurveyDate(
+  survey_id: string,
+  date: string,
+): Promise<void> {
+  if (!date) return
+  const s = store.surveys.find((x) => x.id === survey_id)
+  if (!s || s.dates.includes(date)) return
+  s.dates = [...s.dates, date].sort()
+  await db.surveys.put($state.snapshot(s))
 }
 
 export async function deleteObservation(o: Observation): Promise<void> {

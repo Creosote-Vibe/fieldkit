@@ -36,7 +36,7 @@
 </div>
 <div class="actions" style="margin-top:6px">
   <button type="button" class="mini" onclick={capture} disabled={busy}>
-    {busy ? 'locating…' : fix ? 're-capture' : 'capture fix'}
+    {busy ? 'locating…' : fix ? 'update' : 'capture GPS'}
   </button>
   {#if fix}
     <button type="button" class="mini ghost" onclick={onclear}>clear</button>

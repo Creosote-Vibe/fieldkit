@@ -1,19 +1,12 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
   import type { Survey } from '../lib/types'
-  import { store, persistSurvey, setCounty } from '../lib/store.svelte'
-  import { countyNames, countyAt } from '../lib/county'
-  import { getFix } from '../lib/gps'
+  import { store, persistSurvey, setCounty, detectCountyNow } from '../lib/store.svelte'
+  import { today } from '../lib/id'
 
   let { survey }: { survey: Survey } = $props()
   let open = $state(false)
-  let counties = $state<string[]>([])
   let detecting = $state(false)
   let detectErr = $state('')
-
-  onMount(async () => {
-    counties = await countyNames()
-  })
 
   function save() {
     void persistSurvey(survey)
@@ -22,8 +15,7 @@
     detecting = true
     detectErr = ''
     try {
-      const f = await getFix()
-      const name = await countyAt(f.lat, f.lon)
+      const name = await detectCountyNow()
       if (name) await setCounty(name)
       else detectErr = 'No CA county matched this location'
     } catch (e) {
@@ -32,7 +24,20 @@
       detecting = false
     }
   }
-  const datesText = $derived(survey.dates.join(', '))
+
+  function addDate() {
+    survey.dates = [...survey.dates, today()].sort()
+    save()
+  }
+  function setDate(i: number, v: string) {
+    if (!v) return
+    survey.dates = survey.dates.map((d, idx) => (idx === i ? v : d)).sort()
+    save()
+  }
+  function removeDate(i: number) {
+    survey.dates = survey.dates.filter((_, idx) => idx !== i)
+    save()
+  }
   const refsText = $derived(survey.reference_sites.join(', '))
 </script>
 
@@ -66,14 +71,22 @@
     <label>Project / site name</label>
     <input value={survey.project.name} onchange={(e) => { survey.project.name = e.currentTarget.value; save() }} />
 
-    <label>Visit dates (comma-separated)</label>
-    <input value={datesText} onchange={(e) => { survey.dates = e.currentTarget.value.split(',').map((s) => s.trim()).filter(Boolean); save() }} />
+    <label>Visit dates</label>
+    <div class="datelist">
+      {#each survey.dates as d, i (i)}
+        <div class="daterow">
+          <input type="date" value={d} onchange={(e) => setDate(i, e.currentTarget.value)} />
+          <button type="button" class="mini ghost danger" aria-label="remove date" onclick={() => removeDate(i)}>✕</button>
+        </div>
+      {/each}
+    </div>
+    <button type="button" class="mini" onclick={addDate}>+ add date</button>
 
     <label>County (species ranking by location)</label>
     <div class="inline">
       <select value={store.county ?? ''} onchange={(e) => setCounty(e.currentTarget.value || null)}>
         <option value="">— none —</option>
-        {#each counties as c (c)}<option value={c}>{c}</option>{/each}
+        {#each store.counties as c (c)}<option value={c}>{c}</option>{/each}
       </select>
       <button type="button" class="mini" onclick={detect} disabled={detecting}>
         {detecting ? 'locating…' : 'detect from GPS'}

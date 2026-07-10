@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { store, loadSurveys, currentSurvey, closeSurvey } from './lib/store.svelte'
+  import { store, loadSurveys, currentSurvey, closeSurvey, refreshCountyNames } from './lib/store.svelte'
   import { requestPersistence, storageStatus, type StorageStatus } from './lib/storage'
   import { loadSpeciesDb } from './lib/speciesdb'
   import SurveyList from './components/SurveyList.svelte'
@@ -20,8 +20,16 @@
         /* best effort */
       }
       storage = await storageStatus()
-      // pick up the species-DB artifact if/when it ships (no-op until then)
+      // Seed the species-DB artifact if/when it ships (no-op until then). Fire and
+      // forget — its seeding transaction commits independently of the returned
+      // promise. The county dropdowns read the seeded countyRanks; poll briefly
+      // (atomic reads, so [] until the seed commits, then 58) until they appear.
       void loadSpeciesDb()
+      for (let i = 0; i < 40; i++) {
+        await refreshCountyNames()
+        if (store.counties.length) break
+        await new Promise((r) => setTimeout(r, 250))
+      }
     })()
     const on = () => (online = navigator.onLine)
     addEventListener('online', on)

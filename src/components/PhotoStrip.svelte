@@ -7,14 +7,18 @@
     surveyId,
     observationId = undefined,
     areaId = undefined,
+    speciesId = undefined,
     defaultKind = 'other' as PhotoKind,
     gps = null,
+    onchange = undefined,
   }: {
     surveyId: string
     observationId?: string
     areaId?: string
+    speciesId?: string // links photos to a specific AreaSpecies entry (R7)
     defaultKind?: PhotoKind
     gps?: GpsFix | null
+    onchange?: () => void
   } = $props()
 
   let photos = $state<PhotoMeta[]>([])
@@ -22,11 +26,13 @@
   let busy = $state(false)
 
   async function load() {
-    const all = observationId
-      ? await db.photos.where('observation_id').equals(observationId).toArray()
-      : areaId
-        ? await db.photos.where('area_id').equals(areaId).toArray()
-        : []
+    const all = speciesId
+      ? await db.photos.where('area_species_id').equals(speciesId).toArray()
+      : observationId
+        ? await db.photos.where('observation_id').equals(observationId).toArray()
+        : areaId
+          ? await db.photos.where('area_id').equals(areaId).toArray()
+          : []
     // revoke stale urls, build fresh
     for (const u of Object.values(urls)) URL.revokeObjectURL(u)
     const next: Record<string, string> = {}
@@ -57,9 +63,11 @@
           gps,
           observation_id: observationId,
           area_id: areaId,
+          area_species_id: speciesId,
         })
       }
       await load()
+      onchange?.()
     } finally {
       busy = false
     }
@@ -71,6 +79,7 @@
   async function remove(p: PhotoMeta) {
     await deletePhoto(p)
     await load()
+    onchange?.()
   }
 </script>
 

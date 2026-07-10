@@ -40,6 +40,7 @@ export async function addPhoto(params: {
   gps?: GpsFix | null
   observation_id?: string
   area_id?: string
+  area_species_id?: string
 }): Promise<PhotoMeta> {
   const { blob, width, height } = await downscale(params.file)
   const id = uid()
@@ -58,6 +59,7 @@ export async function addPhoto(params: {
     captured_at: nowISO(),
     observation_id: params.observation_id,
     area_id: params.area_id,
+    area_species_id: params.area_species_id,
     width,
     height,
     bytes: blob.size,

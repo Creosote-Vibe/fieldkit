@@ -1,3 +1,4 @@
+import type { Table } from 'dexie'
 import { db } from './db'
 import type { Taxon } from './types'
 import type { VegCommunity, CountyRank } from './db'
@@ -32,6 +33,18 @@ export interface SpeciesDbStatus {
   taxa: number
 }
 
+// Replace a store's contents in bounded chunks, yielding between each so other
+// (capture) transactions can interleave instead of waiting out one huge write.
+async function seedTable<T>(table: Table<T, string>, rows: T[] | null): Promise<void> {
+  if (!rows) return
+  const CHUNK = 1500
+  await table.clear()
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    await table.bulkPut(rows.slice(i, i + CHUNK))
+    await new Promise<void>((r) => setTimeout(r)) // yield the connection between chunks
+  }
+}
+
 export async function loadSpeciesDb(): Promise<SpeciesDbStatus> {
   const manifest = await getJSON<SpeciesManifest>('manifest.json')
   const have = localStorage.getItem(VERSION_KEY)
@@ -42,26 +55,21 @@ export async function loadSpeciesDb(): Promise<SpeciesDbStatus> {
     return { loaded: true, version: have, taxa: await db.taxa.count() }
   }
 
-  // (re)seed
+  // (re)seed. NOT wrapped in one big transaction: a single ~11k-row bulkPut holds
+  // the Dexie connection long enough to freeze first-run capture (survey creation
+  // queues behind it). Chunk each store and yield between chunks so capture writes
+  // interleave. Seeding is idempotent (re-runs on version mismatch), so the loss of
+  // cross-store atomicity is safe — the version key is only set once all rows land.
   const [taxa, communities, ranks] = await Promise.all([
     getJSON<Taxon[]>('taxa.json'),
     getJSON<VegCommunity[]>('communities.json'),
     getJSON<CountyRank[]>('county-ranks.json'),
   ])
-  await db.transaction('rw', db.taxa, db.vegCommunities, db.countyRanks, async () => {
-    if (taxa) {
-      await db.taxa.clear()
-      await db.taxa.bulkPut(taxa)
-    }
-    if (communities) {
-      await db.vegCommunities.clear()
-      await db.vegCommunities.bulkPut(communities)
-    }
-    if (ranks) {
-      await db.countyRanks.clear()
-      await db.countyRanks.bulkPut(ranks)
-    }
-  })
+  // Seed the tiny countyRanks (58 rows) FIRST so the county dropdowns are ready
+  // within a second; the large taxa table seeds after and doesn't gate survey init.
+  await seedTable(db.countyRanks, ranks)
+  await seedTable(db.vegCommunities, communities)
+  await seedTable(db.taxa, taxa)
   localStorage.setItem(VERSION_KEY, manifest.version)
   return { loaded: true, version: manifest.version, taxa: await db.taxa.count() }
 }
