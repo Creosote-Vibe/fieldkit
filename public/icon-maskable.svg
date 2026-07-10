@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ELMT Fieldkit">
+  <rect width="512" height="512" fill="#2f6b3a"/>
+  <g transform="translate(256 256) scale(0.66) translate(-256 -256)">
+    <path d="M256 96 C360 130 400 230 360 340 C330 416 256 432 256 432 C256 432 182 416 152 340 C112 230 152 130 256 96 Z" fill="#dff0e2"/>
+    <path d="M256 132 L256 404" stroke="#2f6b3a" stroke-width="18" stroke-linecap="round"/>
+    <path d="M256 214 L322 182 M256 266 L330 244 M256 214 L190 182 M256 266 L182 244" stroke="#2f6b3a" stroke-width="12" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>
