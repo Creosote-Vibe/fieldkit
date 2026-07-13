@@ -1,0 +1,17 @@
+{
+ "version": "2026.07.09",
+ "built": "2026-07-09",
+ "counts": {
+  "taxa": 11335,
+  "communities": 3127,
+  "county_ranks": 58,
+  "flagged": 2977
+ },
+ "attribution": [
+  "Plant names: USDA PLANTS Database (public domain).",
+  "Animal names: GBIF Backbone Taxonomy (CC-BY 4.0).",
+  "Special-status: CDFW/CNDDB Special Animals & Special Vascular Plants Lists.",
+  "Vegetation: CDFW California Natural Community List (VegCAMP).",
+  "Occurrence ranking: GBIF.org occurrence data (CC0 + CC-BY)."
+ ]
+}
