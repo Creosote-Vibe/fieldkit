@@ -83,7 +83,7 @@
   }
 </script>
 
-<label>Photos ({photos.length})</label>
+<span class="fieldlabel">Photos ({photos.length})</span>
 <div class="actions">
   <label class="mini" style="display:inline-flex;align-items:center;padding:10px 14px;border:1px solid var(--line-strong);border-radius:11px;cursor:pointer;min-height:48px">
     {busy ? 'saving…' : '+ add photo'}

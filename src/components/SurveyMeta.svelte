@@ -60,18 +60,18 @@
   {#if open}
     <div class="inline">
       <div>
-        <label>Job number</label>
-        <input value={survey.project.job_number} onchange={(e) => { survey.project.job_number = e.currentTarget.value; save() }} />
+        <label for="sm-job">Job number</label>
+        <input id="sm-job" value={survey.project.job_number} onchange={(e) => { survey.project.job_number = e.currentTarget.value; save() }} />
       </div>
       <div>
-        <label>Recorder</label>
-        <input value={survey.recorder} onchange={(e) => { survey.recorder = e.currentTarget.value; save() }} />
+        <label for="sm-rec">Recorder</label>
+        <input id="sm-rec" value={survey.recorder} onchange={(e) => { survey.recorder = e.currentTarget.value; save() }} />
       </div>
     </div>
-    <label>Project / site name</label>
-    <input value={survey.project.name} onchange={(e) => { survey.project.name = e.currentTarget.value; save() }} />
+    <label for="sm-name">Project / site name</label>
+    <input id="sm-name" value={survey.project.name} onchange={(e) => { survey.project.name = e.currentTarget.value; save() }} />
 
-    <label>Visit dates</label>
+    <span class="fieldlabel">Visit dates</span>
     <div class="datelist">
       {#each survey.dates as d, i (i)}
         <div class="daterow">
@@ -82,9 +82,9 @@
     </div>
     <button type="button" class="mini" onclick={addDate}>+ add date</button>
 
-    <label>County (species ranking by location)</label>
+    <label for="sm-county">County (species ranking by location)</label>
     <div class="inline">
-      <select value={store.county ?? ''} onchange={(e) => setCounty(e.currentTarget.value || null)}>
+      <select id="sm-county" value={store.county ?? ''} onchange={(e) => setCounty(e.currentTarget.value || null)}>
         <option value="">— none —</option>
         {#each store.counties as c (c)}<option value={c}>{c}</option>{/each}
       </select>
@@ -94,14 +94,14 @@
     </div>
     {#if detectErr}<p class="muted" style="color:var(--status)">{detectErr}</p>{/if}
 
-    <label>Weather / conditions</label>
-    <input value={survey.weather} placeholder="temp, wind, cloud cover" onchange={(e) => { survey.weather = e.currentTarget.value; save() }} />
+    <label for="sm-weather">Weather / conditions</label>
+    <input id="sm-weather" value={survey.weather} placeholder="temp, wind, cloud cover" onchange={(e) => { survey.weather = e.currentTarget.value; save() }} />
 
-    <label>Reference sites (comma-separated)</label>
-    <input value={refsText} onchange={(e) => { survey.reference_sites = e.currentTarget.value.split(',').map((s) => s.trim()).filter(Boolean); save() }} />
+    <label for="sm-refs">Reference sites (comma-separated)</label>
+    <input id="sm-refs" value={refsText} onchange={(e) => { survey.reference_sites = e.currentTarget.value.split(',').map((s) => s.trim()).filter(Boolean); save() }} />
 
-    <label>Survey notes</label>
-    <textarea value={survey.notes} onchange={(e) => { survey.notes = e.currentTarget.value; save() }}></textarea>
+    <label for="sm-notes">Survey notes</label>
+    <textarea id="sm-notes" value={survey.notes} onchange={(e) => { survey.notes = e.currentTarget.value; save() }}></textarea>
     <p class="muted">Datum: WGS84 (GIS deliverables re-project to NAD83).</p>
   {/if}
 </div>

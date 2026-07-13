@@ -147,12 +147,12 @@
     <details bind:open={setupOpen}>
       <summary style="cursor:pointer;font-weight:700;padding:6px 0">Setup &amp; species roster</summary>
       <div class="inline">
-        <div><label>Recorder</label><input value={transect.recorder} onchange={(e) => { transect.recorder = e.currentTarget.value; save() }} /></div>
-        <div><label>Location / patch</label><input value={transect.location} onchange={(e) => { transect.location = e.currentTarget.value; save() }} /></div>
+        <div><label for="tr-{transect.id}-rec">Recorder</label><input id="tr-{transect.id}-rec" value={transect.recorder} onchange={(e) => { transect.recorder = e.currentTarget.value; save() }} /></div>
+        <div><label for="tr-{transect.id}-loc">Location / patch</label><input id="tr-{transect.id}-loc" value={transect.location} onchange={(e) => { transect.location = e.currentTarget.value; save() }} /></div>
       </div>
       <div class="inline">
-        <div><label>Tape length (m)</label><input type="number" inputmode="decimal" value={transect.length_m} onchange={(e) => { transect.length_m = parseFloat(e.currentTarget.value) || 50; save() }} /></div>
-        <div><label>Interval (m)</label><input type="number" inputmode="decimal" value={transect.interval_m} onchange={(e) => { transect.interval_m = parseFloat(e.currentTarget.value) || 0.5; save() }} /></div>
+        <div><label for="tr-{transect.id}-len">Tape length (m)</label><input id="tr-{transect.id}-len" type="number" inputmode="decimal" value={transect.length_m} onchange={(e) => { transect.length_m = parseFloat(e.currentTarget.value) || 50; save() }} /></div>
+        <div><label for="tr-{transect.id}-int">Interval (m)</label><input id="tr-{transect.id}-int" type="number" inputmode="decimal" value={transect.interval_m} onchange={(e) => { transect.interval_m = parseFloat(e.currentTarget.value) || 0.5; save() }} /></div>
       </div>
       <div class="row"><span class="k">start</span><span class="datum gps">{fmtFix(transect.start)}</span><button type="button" class="mini" onclick={() => tagEnd('start')}>tag</button></div>
       <div class="row"><span class="k">end</span><span class="datum gps">{fmtFix(transect.end)}</span><button type="button" class="mini" onclick={() => tagEnd('end')}>tag</button></div>
@@ -188,7 +188,7 @@
         </div>
       {/each}
     {/if}
-    <label>Canopy species at this mark (tap all present)</label>
+    <span class="fieldlabel">Canopy species at this mark (tap all present)</span>
     <div class="speclist">
       {#each transect.species as sp (sp.sci)}
         <button type="button" class="spec {hitFor(sp.sci) ? 'on' : ''}" onclick={() => toggleSpecies(sp.sci)}>
@@ -200,7 +200,7 @@
       {/each}
     </div>
 
-    <label>Ground / basal hit (one)</label>
+    <span class="fieldlabel">Ground / basal hit (one)</span>
     <div class="ground">
       {#each GROUND_CODES as code (code)}
         <button type="button" class={point?.ground === code ? 'on' : ''} onclick={() => setGround(code)}>{code}</button>

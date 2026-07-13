@@ -103,11 +103,20 @@ body {
   min-height: 40px;
   padding: 8px 12px;
   font-size: 14px;
+  white-space: nowrap; /* keep "‹ surveys" on one line so the masthead stays one row tall */
 }
 .crumb {
   font-family: var(--mono);
   font-size: 12px;
   opacity: 0.85;
+  text-align: right;
+}
+/* In capture (survey open) the title is hidden, so the crumb has room to stay on one
+   line — needed so the masthead is a fixed 60px row and the sticky tabs sit flush. In
+   list state the title IS shown; let the crumb wrap (benign — there are no tabs) rather
+   than overflow the viewport horizontally on a narrow phone. */
+.masthead.incapture .crumb {
+  white-space: nowrap;
 }
 
 /* ---- section band: the datasheet header rule ---- */
@@ -172,7 +181,8 @@ h1 {
 }
 
 /* ---- form fields ---- */
-label {
+label,
+.fieldlabel {
   display: block;
   font-size: 13px;
   color: var(--muted);
@@ -440,9 +450,10 @@ button:disabled {
 /* ---- segmented tabs ---- */
 .tabs {
   position: sticky;
-  /* the masthead is taller by the safe-area inset (notch), so the sticky tab bar
-     must offset by it too or it detaches/overlaps under the masthead on notched iPhones */
-  top: calc(env(safe-area-inset-top) + 52px);
+  /* Sit flush below the masthead: it's a single 60px row (40px control + 2x10 padding)
+     plus the safe-area inset (notch) that also grows the masthead. Must match or the
+     tab bar overlaps/detaches under the masthead when scrolled. */
+  top: calc(env(safe-area-inset-top) + 60px);
   z-index: 14;
   display: flex;
   gap: 6px;

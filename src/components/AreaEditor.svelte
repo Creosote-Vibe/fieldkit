@@ -9,11 +9,13 @@
   import SpeciesPicker from './SpeciesPicker.svelte'
   import PhotoStrip from './PhotoStrip.svelte'
   import type { SpeciesMatch } from '../lib/species'
+  import { untrack } from 'svelte'
 
   let { area }: { area: Area } = $props()
 
-  // a fresh, unnamed area opens expanded so the name can be typed immediately (R5)
-  let expanded = $state(!area.community_name)
+  // a fresh, unnamed area opens expanded so the name can be typed immediately (R5).
+  // untrack: deliberate initial-only read of the area prop (silences reactive-capture warning)
+  let expanded = $state(untrack(() => !area.community_name))
   let spOpen = $state<string | null>(null) // which species row is expanded (R7)
   let nameEl = $state<HTMLInputElement | null>(null)
   let refreshTrigger = $state(0)

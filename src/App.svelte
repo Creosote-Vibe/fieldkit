@@ -54,11 +54,12 @@
   })
 </script>
 
-<header class="masthead">
+<header class="masthead" class:incapture={store.currentId}>
   {#if store.currentId}
     <button onclick={closeSurvey}>‹ surveys</button>
+  {:else}
+    <span class="title">ELMT&nbsp;Fieldkit</span>
   {/if}
-  <span class="title">ELMT&nbsp;Fieldkit</span>
   <span class="spacer"></span>
   <span class="crumb">
     {online ? 'online' : 'OFFLINE'}

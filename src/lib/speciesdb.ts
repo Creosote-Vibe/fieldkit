@@ -10,7 +10,7 @@ import type { VegCommunity, CountyRank } from './db'
 export interface SpeciesManifest {
   version: string
   built: string
-  counts: { taxa: number; communities: number; county_ranks: number }
+  counts: { taxa: number; communities: number; county_ranks: number; flagged?: number }
   attribution: string[]
 }
 
@@ -31,6 +31,12 @@ export interface SpeciesDbStatus {
   loaded: boolean
   version: string | null
   taxa: number
+}
+
+/** The shipped species-DB manifest (version, counts, source attribution). Precached,
+ *  so it resolves offline; null if the artifact isn't present. Used by the About panel. */
+export function speciesManifest(): Promise<SpeciesManifest | null> {
+  return getJSON<SpeciesManifest>('manifest.json')
 }
 
 // Replace a store's contents in bounded chunks, yielding between each so other

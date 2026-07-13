@@ -7,6 +7,7 @@
     type SpeciesKind,
   } from '../lib/species'
   import { store } from '../lib/store.svelte'
+  import { untrack } from 'svelte'
 
   // rank local matches by how commonly the taxon is observed in the current county
   function rankSort(list: SpeciesMatch[]): SpeciesMatch[] {
@@ -34,7 +35,7 @@
     onpick: (m: SpeciesMatch) => void
   } = $props()
 
-  let q = $state(sci)
+  let q = $state(untrack(() => sci)) // initial value only; resynced by the effect below
   let results = $state<SpeciesMatch[]>([])
   let open = $state(false)
   let onlineBusy = $state(false)

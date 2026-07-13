@@ -2,6 +2,7 @@
   import { store, createSurvey, openSurvey, deleteSurvey, detectCountyNow } from '../lib/store.svelte'
   import { today } from '../lib/id'
   import { db } from '../lib/db'
+  import AboutPanel from './AboutPanel.svelte'
 
   let creating = $state(false)
   let job = $state('')
@@ -116,4 +117,6 @@
   {:else}
     <p class="empty">No surveys yet. Start one to begin capturing.</p>
   {/each}
+
+  <AboutPanel />
 </div>

@@ -6,12 +6,14 @@
   import GpsButton from './GpsButton.svelte'
   import PhotoStrip from './PhotoStrip.svelte'
   import type { SpeciesMatch } from '../lib/species'
+  import { untrack } from 'svelte'
 
   let { obs }: { obs: Observation } = $props()
 
-  let expanded = $state(!obs.taxon.sci)
+  // initial-only reads of the obs prop (deliberate — untrack silences the reactive-capture warning)
+  let expanded = $state(untrack(() => !obs.taxon.sci))
   // last plant/animal choice for special-status (the only kind that offers it)
-  let speciesKind = $state<'plant' | 'animal'>(obs.kind === 'special_status' ? 'plant' : 'animal')
+  let speciesKind = $state<'plant' | 'animal'>(untrack(() => (obs.kind === 'special_status' ? 'plant' : 'animal')))
   // nest/wildlife are always animal; only special-status honours the toggle (R10)
   const effectiveGroup = $derived<'plant' | 'animal'>(
     obs.kind === 'special_status' ? speciesKind : 'animal',
