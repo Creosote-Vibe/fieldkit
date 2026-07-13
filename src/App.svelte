@@ -5,6 +5,7 @@
   import { loadSpeciesDb } from './lib/speciesdb'
   import SurveyList from './components/SurveyList.svelte'
   import CaptureHome from './components/CaptureHome.svelte'
+  import IosNotice from './components/IosNotice.svelte'
 
   let online = $state(navigator.onLine)
   let storage = $state<StorageStatus | null>(null)
@@ -34,9 +35,21 @@
     const on = () => (online = navigator.onLine)
     addEventListener('online', on)
     addEventListener('offline', on)
+    // Flush a focused field's pending on-blur autosave before the app is
+    // backgrounded/discarded — iOS can discard a standalone PWA under memory
+    // pressure and relaunch it fresh. blur() fires the field's change handler,
+    // which persists to IndexedDB.
+    const flush = () => (document.activeElement as HTMLElement | null)?.blur?.()
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    addEventListener('pagehide', flush)
     return () => {
       removeEventListener('online', on)
       removeEventListener('offline', on)
+      document.removeEventListener('visibilitychange', onHide)
+      removeEventListener('pagehide', flush)
     }
   })
 </script>
@@ -53,6 +66,8 @@
     {#if storage && !storage.persisted}· not&nbsp;persistent{/if}
   </span>
 </header>
+
+<IosNotice {storage} />
 
 {#if store.unexported > 0}
   <div class="banner" style="margin:10px 12px 0">

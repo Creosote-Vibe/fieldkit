@@ -1,7 +1,33 @@
 import type { GpsFix } from './types'
 
-/** One high-accuracy fix. Rejects on denial/timeout. Datum is always WGS84. */
-export function getFix(opts?: PositionOptions): Promise<GpsFix> {
+/** One high-accuracy fix. Rejects (Error) on denial/timeout. Datum is always WGS84.
+ *  A cold high-accuracy fix under tree canopy or in a canyon — routine for these
+ *  surveys — can exceed the default timeout on iOS, so a lone TIMEOUT is retried
+ *  once with a longer budget. Permission denials are not retried. */
+export async function getFix(opts?: PositionOptions): Promise<GpsFix> {
+  const base: PositionOptions = {
+    enableHighAccuracy: true,
+    timeout: 20000,
+    maximumAge: 0,
+    ...opts,
+  }
+  let err: unknown
+  try {
+    return await getFixOnce(base)
+  } catch (e) {
+    err = e
+    if ((e as GeolocationPositionError)?.code === 3 /* TIMEOUT */) {
+      try {
+        return await getFixOnce({ ...base, timeout: 30000 })
+      } catch (e2) {
+        err = e2
+      }
+    }
+  }
+  throw new Error((err as { message?: string })?.message || 'Could not get a GPS fix')
+}
+
+function getFixOnce(opts: PositionOptions): Promise<GpsFix> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
       reject(new Error('Geolocation not available on this device'))
@@ -17,8 +43,8 @@ export function getFix(opts?: PositionOptions): Promise<GpsFix> {
           captured_at: new Date(p.timestamp).toISOString(),
           source: 'phone',
         }),
-      (e) => reject(new Error(e.message || 'Could not get a GPS fix')),
-      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0, ...opts },
+      reject, // pass the raw GeolocationPositionError so getFix can inspect .code
+      opts,
     )
   })
 }

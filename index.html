@@ -8,7 +8,17 @@
     />
     <meta name="theme-color" content="#2f6b3a" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <!-- iOS Home-Screen web app. The manifest drives standalone on iOS 16.4+, but
+         these apple- metas are still honored (and required for pre-16.4). Status bar
+         is black-translucent so the dark-green masthead runs edge-to-edge under it
+         (white glyphs); the masthead already pads by env(safe-area-inset-top). -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Fieldkit" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- %BASE_URL% so the 180x180 PNG resolves under the /fieldkit/ Pages subpath
+         (iOS ignores the SVG favicon and the manifest icons for the Home-Screen icon). -->
+    <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
     <title>ELMT Fieldkit</title>
   </head>
   <body>

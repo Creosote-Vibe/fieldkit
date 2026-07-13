@@ -193,8 +193,10 @@ export async function shareOrDownload(filename: string, blob: Blob): Promise<voi
     try {
       await nav.share({ files: [file], title: filename })
       return
-    } catch {
-      /* user cancelled or share failed — fall through to download */
+    } catch (e) {
+      // User cancelled the share sheet (AbortError): respect it, don't force a
+      // download behind their back. Any real failure falls through to <a download>.
+      if ((e as Error)?.name === 'AbortError') return
     }
   }
   const a = document.createElement('a')

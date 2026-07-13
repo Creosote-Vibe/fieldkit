@@ -57,6 +57,9 @@ body {
   font-size: 17px;
   line-height: 1.4;
   overscroll-behavior-y: contain;
+  /* Stop iOS from auto-inflating text on rotation without disabling user zoom. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 #app {
   max-width: 720px;
@@ -64,7 +67,9 @@ body {
   min-height: 100dvh;
 }
 .wrap {
-  padding: 0 12px 112px;
+  /* keep content clear of the home indicator (bottom) and the notch in landscape */
+  padding: 0 calc(12px + env(safe-area-inset-right)) calc(112px + env(safe-area-inset-bottom))
+    calc(12px + env(safe-area-inset-left));
 }
 
 /* ---- top bar: the datasheet masthead ---- */
@@ -74,7 +79,11 @@ body {
   z-index: 20;
   background: var(--green);
   color: var(--green-ink);
-  padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  /* safe-area top for the notch/Dynamic-Island (status bar is black-translucent so
+     the green runs edge-to-edge under it); left/right keep it clear of the notch in
+     landscape. */
+  padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 14px)
+    10px calc(env(safe-area-inset-left) + 14px);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -431,7 +440,9 @@ button:disabled {
 /* ---- segmented tabs ---- */
 .tabs {
   position: sticky;
-  top: 52px;
+  /* the masthead is taller by the safe-area inset (notch), so the sticky tab bar
+     must offset by it too or it detaches/overlaps under the masthead on notched iPhones */
+  top: calc(env(safe-area-inset-top) + 52px);
   z-index: 14;
   display: flex;
   gap: 6px;
@@ -619,7 +630,9 @@ button:disabled {
   border: 1px solid var(--line-strong);
 }
 .thumb input {
-  font-size: 12px;
+  /* 16px, not 12: iOS zooms the viewport when focusing any control under 16px. This
+     caption box is the only sub-16px input in the app. */
+  font-size: 16px;
   padding: 5px 6px;
   margin-top: 3px;
 }

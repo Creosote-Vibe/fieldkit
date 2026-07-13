@@ -7,11 +7,17 @@ const QUALITY = 0.72
 
 // Downscale + re-encode to JPEG before storing. Photo EXIF GPS is unreliable
 // (stripped by the web layer on some devices), so we never read it — location is
-// attached as a separate field by the caller.
+// attached as a separate field by the caller. Orientation EXIF, however, we DO
+// honor: `imageOrientation:'from-image'` bakes the camera rotation into the pixels
+// so thumbnails aren't sideways. It's the default (and unchangeable) on iOS 16+,
+// but Android/Chrome have historically defaulted to ignoring it — so this is the
+// load-bearing fix for the Android-first fleet and makes every engine deterministic.
+// Drawing to canvas + toBlob strips the EXIF tag, so the stored JPEG is upright with
+// no rotation flag (downstream report-fill reads pixels, not metadata).
 export async function downscale(
   file: Blob,
 ): Promise<{ blob: Blob; width: number; height: number }> {
-  const bitmap = await createImageBitmap(file)
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height))
   const width = Math.round(bitmap.width * scale)
   const height = Math.round(bitmap.height * scale)
@@ -29,6 +35,11 @@ export async function downscale(
       QUALITY,
     ),
   )
+  // Release the canvas immediately: iOS holds GPU-backed canvas memory until the
+  // dimensions are zeroed, so a session of hundreds of photos would accumulate
+  // memory and eventually get the tab killed. (Output is 1600px, far under the
+  // iOS 4096x4096 / 16.7 MP canvas ceiling, so 12 MP input is never blanked.)
+  canvas.width = canvas.height = 0
   return { blob, width, height }
 }
 
@@ -42,7 +53,23 @@ export async function addPhoto(params: {
   area_id?: string
   area_species_id?: string
 }): Promise<PhotoMeta> {
-  const { blob, width, height } = await downscale(params.file)
+  // Downscale + re-encode to an upright JPEG. If decode fails (e.g. an un-converted
+  // HEIC slips past iOS's accept="image/*" JPEG conversion, or an unknown format on
+  // some engine), preserve the ORIGINAL capture rather than drop it — the quality
+  // ledger's hard rule is that no path may lose user data; format is reconciled at
+  // report-time. The stored filename extension follows the actual bytes.
+  let processed: { blob: Blob; width: number; height: number }
+  let ext = 'jpg'
+  try {
+    processed = await downscale(params.file)
+  } catch {
+    processed = { blob: params.file, width: 0, height: 0 }
+    ext =
+      params.file.type === 'image/heic'
+        ? 'heic'
+        : params.file.type.split('/')[1] || 'bin'
+  }
+  const { blob, width, height } = processed
   const id = uid()
   const blob_key = 'ph_' + id
   // Blob first: if metadata write fails we can reconcile, but never orphan a caption.
@@ -51,7 +78,7 @@ export async function addPhoto(params: {
     id,
     survey_id: params.survey_id,
     blob_key,
-    filename: `${params.kind}_${id.slice(0, 8)}.jpg`,
+    filename: `${params.kind}_${id.slice(0, 8)}.${ext}`,
     kind: params.kind,
     caption: params.caption ?? '',
     // clone: params.gps may be a reactive proxy, which is not structured-cloneable

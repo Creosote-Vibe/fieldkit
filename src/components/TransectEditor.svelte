@@ -3,6 +3,7 @@
   import { persistTransect, deleteTransect, maybeAutoCounty } from '../lib/store.svelte'
   import { computeStats, totalMarks, pointAt, STRATA, GROUND_CODES } from '../lib/transect'
   import { getFix, fmtFix, keepAwake } from '../lib/gps'
+  import { isIOS } from '../lib/ios'
   import SpeciesPicker from './SpeciesPicker.svelte'
   import type { SpeciesMatch } from '../lib/species'
 
@@ -10,6 +11,9 @@
   let open = $state(false)
   let setupOpen = $state(false)
   let curMark = $state(1)
+  // Screen Wake Lock silently no-ops in a standalone iOS PWA on iOS 17.0-18.3, so
+  // keepAwake can't be trusted on iPhone; surface the Auto-Lock workaround instead.
+  const iosDevice = isIOS()
 
   const total = $derived(totalMarks(transect))
   // read-only lookup for rendering; the point is created on first write (ensurePoint)
@@ -132,6 +136,13 @@
       </div>
       <p class="muted" style="margin:2px 0 0">&gt;50% relative cover in the stratum meets the MCV alliance rule.</p>
     </div>
+
+    {#if iosDevice}
+      <p class="muted" style="margin:4px 2px 8px">
+        iPhone: the screen may sleep during a walk and pause GPS. Set Auto-Lock to Never
+        (Settings › Display &amp; Brightness) for long transects.
+      </p>
+    {/if}
 
     <details bind:open={setupOpen}>
       <summary style="cursor:pointer;font-weight:700;padding:6px 0">Setup &amp; species roster</summary>
